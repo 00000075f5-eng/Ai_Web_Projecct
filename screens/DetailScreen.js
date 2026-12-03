@@ -158,6 +158,9 @@ export default function DetailScreen({ item, onUpdate, onDelete, onBack }) {
         <Text style={styles.boxText}>{item.storage || '정보 없음'}</Text>
       </View>
 
+      {item.careSource ? (
+        <Text style={styles.date}>세탁·보관 출처: {item.careSource}</Text>
+      ) : null}
       <Text style={styles.date}>등록일 {item.createdAt}</Text>
 
       <TouchableOpacity style={styles.editButton} onPress={startEdit}>

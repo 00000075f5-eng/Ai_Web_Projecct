@@ -1,0 +1,309 @@
+{
+  "users": [
+    {
+      "id": "sangkwon",
+      "name": "정상권"
+    },
+    {
+      "id": "heesang",
+      "name": "윤희상"
+    },
+    {
+      "id": "seoyun",
+      "name": "방서윤"
+    }
+  ],
+  "laundry": [
+    {
+      "id": "1",
+      "material": "면",
+      "method": "세탁기 일반 코스",
+      "temp": "40℃ 이하",
+      "dry": "건조기 가능(저온)",
+      "caution": "처음 몇 번은 줄어들 수 있음",
+      "videoUrl": "https://www.youtube.com/results?search_query=면+티셔츠+세탁법"
+    },
+    {
+      "id": "2",
+      "material": "데님",
+      "method": "뒤집어서 단독 세탁, 약한 코스",
+      "temp": "30℃ 이하",
+      "dry": "그늘에서 자연 건조",
+      "caution": "처음 몇 번은 물 빠짐 주의",
+      "videoUrl": "https://www.youtube.com/results?search_query=청바지+세탁법"
+    },
+    {
+      "id": "3",
+      "material": "울",
+      "method": "손세탁 또는 울 코스, 중성세제",
+      "temp": "30℃ 이하",
+      "dry": "눕혀서 자연 건조",
+      "caution": "비비거나 짜지 말 것",
+      "videoUrl": "https://www.youtube.com/results?search_query=울+니트+세탁법"
+    },
+    {
+      "id": "4",
+      "material": "캐시미어",
+      "method": "손세탁 또는 드라이클리닝",
+      "temp": "찬물",
+      "dry": "눕혀서 자연 건조",
+      "caution": "건조기 사용 금지",
+      "videoUrl": "https://www.youtube.com/results?search_query=캐시미어+세탁법"
+    },
+    {
+      "id": "5",
+      "material": "폴리에스터",
+      "method": "세탁기 일반 코스",
+      "temp": "30~40℃",
+      "dry": "자연 건조 권장",
+      "caution": "고온 다림질 주의",
+      "videoUrl": "https://www.youtube.com/results?search_query=폴리에스터+세탁법"
+    },
+    {
+      "id": "6",
+      "material": "나일론",
+      "method": "세탁망에 넣어 약한 코스",
+      "temp": "30℃ 이하",
+      "dry": "그늘에서 자연 건조",
+      "caution": "햇빛에 오래 두면 변색",
+      "videoUrl": "https://www.youtube.com/results?search_query=나일론+바람막이+세탁법"
+    },
+    {
+      "id": "7",
+      "material": "아크릴",
+      "method": "세탁망에 넣어 울 코스",
+      "temp": "30℃ 이하",
+      "dry": "눕혀서 자연 건조",
+      "caution": "보풀이 잘 생김",
+      "videoUrl": "https://www.youtube.com/results?search_query=아크릴+니트+세탁법"
+    },
+    {
+      "id": "8",
+      "material": "린넨",
+      "method": "약한 코스 또는 손세탁",
+      "temp": "30℃ 이하",
+      "dry": "그늘에서 자연 건조",
+      "caution": "구김이 잘 생김",
+      "videoUrl": "https://www.youtube.com/results?search_query=린넨+셔츠+세탁법"
+    },
+    {
+      "id": "9",
+      "material": "레이온",
+      "method": "손세탁 또는 드라이클리닝",
+      "temp": "찬물",
+      "dry": "그늘에서 자연 건조",
+      "caution": "물에 닿으면 줄어들 수 있음",
+      "videoUrl": "https://www.youtube.com/results?search_query=레이온+세탁법"
+    },
+    {
+      "id": "10",
+      "material": "실크",
+      "method": "손세탁(실크 전용 세제) 또는 드라이클리닝",
+      "temp": "찬물",
+      "dry": "그늘에서 자연 건조",
+      "caution": "비틀어 짜지 말 것",
+      "videoUrl": "https://www.youtube.com/results?search_query=실크+블라우스+세탁법"
+    },
+    {
+      "id": "11",
+      "material": "스판덱스",
+      "method": "세탁망에 넣어 약한 코스",
+      "temp": "30℃ 이하",
+      "dry": "자연 건조",
+      "caution": "건조기 열에 늘어남이 약해짐",
+      "videoUrl": "https://www.youtube.com/results?search_query=레깅스+세탁법"
+    },
+    {
+      "id": "12",
+      "material": "다운",
+      "method": "패딩 전용 세제, 약한 코스",
+      "temp": "30℃ 이하",
+      "dry": "충분히 건조 후 두드려 털 살리기",
+      "caution": "드라이클리닝은 보온력이 떨어질 수 있음",
+      "videoUrl": "https://www.youtube.com/results?search_query=패딩+세탁법"
+    }
+  ],
+  "storage": [
+    {
+      "id": "1",
+      "material": "면",
+      "how": "접어서 서랍에 보관, 셔츠는 옷걸이",
+      "place": "통풍이 잘 되는 서랍",
+      "season": "세탁 후 완전히 말려 리빙박스에 보관",
+      "caution": "눅눅하면 누런 얼룩이 생김"
+    },
+    {
+      "id": "2",
+      "material": "데님",
+      "how": "접어서 보관하거나 바지걸이에 걸기",
+      "place": "옷장 하단",
+      "season": "세탁 후 뒤집어 접어서 보관",
+      "caution": "다른 옷에 물이 들 수 있어 밝은 옷과 따로"
+    },
+    {
+      "id": "3",
+      "material": "울",
+      "how": "걸지 말고 접어서 보관",
+      "place": "서랍 위쪽(눌리지 않게)",
+      "season": "세탁 후 방충제와 함께 부직포 커버나 리빙박스",
+      "caution": "옷걸이에 걸면 어깨가 늘어남, 좀벌레 주의"
+    },
+    {
+      "id": "4",
+      "material": "캐시미어",
+      "how": "접어서 보관",
+      "place": "서랍 위쪽",
+      "season": "드라이클리닝 후 비닐을 벗기고 부직포 커버, 방충제",
+      "caution": "비닐째 보관하면 습기가 참"
+    },
+    {
+      "id": "5",
+      "material": "폴리에스터",
+      "how": "옷걸이에 걸거나 접어서 보관",
+      "place": "일반 옷장",
+      "season": "세탁 후 걸어서 보관",
+      "caution": "정전기가 잘 생겨 먼지가 붙음"
+    },
+    {
+      "id": "6",
+      "material": "나일론",
+      "how": "옷걸이에 걸어 보관",
+      "place": "일반 옷장",
+      "season": "세탁 후 완전히 말려 걸어서 보관",
+      "caution": "직사광선에 오래 두면 변색"
+    },
+    {
+      "id": "7",
+      "material": "아크릴",
+      "how": "접어서 보관",
+      "place": "서랍",
+      "season": "세탁 후 접어서 보관",
+      "caution": "걸면 늘어남, 보풀 주의"
+    },
+    {
+      "id": "8",
+      "material": "린넨",
+      "how": "옷걸이에 걸어 보관",
+      "place": "통풍이 잘 되는 옷장",
+      "season": "세탁 후 완전히 말려 걸어서 보관",
+      "caution": "접으면 구김이 깊게 남"
+    },
+    {
+      "id": "9",
+      "material": "레이온",
+      "how": "옷걸이에 걸어 보관",
+      "place": "습기 적은 옷장",
+      "season": "세탁 후 걸어서 보관",
+      "caution": "습기에 약해 제습제 같이 두기"
+    },
+    {
+      "id": "10",
+      "material": "실크",
+      "how": "넓은 옷걸이에 걸어 보관",
+      "place": "빛이 들지 않는 옷장",
+      "season": "드라이클리닝 후 부직포 커버",
+      "caution": "햇빛과 습기에 약함, 방충제 직접 닿지 않게"
+    },
+    {
+      "id": "11",
+      "material": "스판덱스",
+      "how": "돌돌 말거나 접어서 보관",
+      "place": "서랍",
+      "season": "세탁 후 접어서 보관",
+      "caution": "걸어 두면 늘어남"
+    },
+    {
+      "id": "12",
+      "material": "다운",
+      "how": "압축하지 말고 크게 접거나 걸어서 보관",
+      "place": "넉넉한 옷장 위쪽",
+      "season": "세탁 후 털을 살리고 통풍되는 커버에 보관",
+      "caution": "진공 압축하면 털이 죽음"
+    }
+  ],
+  "myCloset": [
+    {
+      "id": "2",
+      "userId": "sangkwon",
+      "name": "흰 면티",
+      "category": "상의",
+      "color": "흰색",
+      "material": "면",
+      "wearCount": 0,
+      "cycle": 1,
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": "3",
+      "userId": "sangkwon",
+      "name": "회색 니트",
+      "category": "상의",
+      "color": "회색",
+      "material": "울",
+      "wearCount": 2,
+      "cycle": 5,
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": "4",
+      "userId": "sangkwon",
+      "name": "검정 슬랙스",
+      "category": "하의",
+      "color": "검정",
+      "material": "폴리에스터",
+      "wearCount": 0,
+      "cycle": 4,
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": "5",
+      "userId": "sangkwon",
+      "name": "네이비 패딩",
+      "category": "아우터",
+      "color": "네이비",
+      "material": "다운",
+      "wearCount": 3,
+      "cycle": 10,
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": "6",
+      "userId": "sangkwon",
+      "name": "베이지 린넨 셔츠",
+      "category": "상의",
+      "color": "베이지",
+      "material": "린넨",
+      "wearCount": 0,
+      "cycle": 2,
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": "7",
+      "userId": "sangkwon",
+      "name": "검정 바람막이",
+      "category": "아우터",
+      "color": "검정",
+      "material": "나일론",
+      "wearCount": 1,
+      "cycle": 8,
+      "createdAt": "2026-11-20"
+    }
+  ],
+  "history": [
+    {
+      "userId": "sangkwon",
+      "clothesId": "2",
+      "name": "흰 면티",
+      "washedAt": "2026-11-20",
+      "id": "yB6JydKes3A"
+    },
+    {
+      "userId": "sangkwon",
+      "clothesId": "2",
+      "name": "흰 면티",
+      "washedAt": "2026-11-20",
+      "id": "w6KfA-PnIQE"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

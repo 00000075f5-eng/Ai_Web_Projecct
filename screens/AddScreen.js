@@ -1,4 +1,6 @@
 // 옷 추가 — 사진 선택 → AI 분석 → 확인·수정 → 저장 (Create)
+// 세탁·보관 방법 우선순위 : 1) 케어 라벨 사진  2) 소재 데이터(data/fabricCare.json)
+// AI는 옷 종류·색 분석과 라벨 글자 읽기만 하고, 세탁 방법을 직접 지어내지 않음
 import { useState } from 'react'
 import {
   StyleSheet, View, Text, TextInput, Image, ScrollView,
@@ -6,6 +8,7 @@ import {
 } from 'react-native'
 import { describeImage, parseJson } from '../api/llmapi_openai'
 import { pickFromGallery, takeFromCamera, makeThumbnail } from '../api/imageUtil'
+import { buildCare } from '../api/careAdvisor'
 import { COLORS } from '../theme'
 
 // 입력 칸 목록 [키, 화면에 보일 이름]
@@ -21,7 +24,7 @@ const FIELDS = [
 
 const EMPTY_FORM = {
   name: '', category: '', color: '', material: '',
-  season: '', laundry: '', storage: '',
+  season: '', laundry: '', storage: '', careSource: '',
 }
 
 // AI에게 보낼 질문 — JSON으로만 답하게 해서 바로 form에 넣을 수 있게 함
@@ -30,17 +33,33 @@ const PROMPT = `이 사진 속 옷을 분석해서 아래 JSON 형식으로만 �
   "name": "옷을 부를 짧은 이름 (예: 베이지 울 니트)",
   "category": "상의, 하의, 아우터, 원피스, 신발, 가방, 액세서리 중 하나",
   "color": "주요 색상",
-  "material": "추정 소재",
-  "season": "봄, 여름, 가을, 겨울, 사계절 중 어울리는 것",
-  "laundry": "세탁 방법 한두 문장 (물 온도, 세탁 코스, 건조 방법)",
-  "storage": "보관 방법 한 문장 (옷걸이/개어서, 주의할 점)"
+  "material": "추정 소재 이름만 (예: 면, 울, 폴리에스터, 데님)",
+  "season": "봄, 여름, 가을, 겨울, 사계절 중 어울리는 것"
 }
 옷이 아닌 사진이면 name에 "옷 아님"이라고 써.`
+
+// 케어 라벨 읽기 — 라벨에 적힌 것만 옮겨 적게 하고, 없는 항목은 null (추측 금지)
+const LABEL_PROMPT = `이 사진은 옷 안쪽의 케어 라벨(세탁 라벨)이야.
+라벨에 실제로 적힌 글자나 세탁 기호로 표시된 내용만 읽어서 아래 JSON 형식으로만 답해. 다른 말은 쓰지 마.
+라벨에 없는 항목은 절대 추측하지 말고 null로 써.
+{
+  "isLabel": "케어 라벨 사진이면 true, 아니면 false",
+  "material": "소재와 혼용률 그대로 (예: 면 60%, 폴리에스터 40%)",
+  "wash": "물세탁 표시 (예: 30℃ 손세탁, 물세탁 불가)",
+  "bleach": "표백 표시 (예: 염소 표백 불가)",
+  "dry": "건조 표시 (예: 뉘어서 그늘 건조, 건조기 사용 불가)",
+  "iron": "다림질 표시 (예: 140~160℃, 천을 덧대고)",
+  "dryclean": "드라이클리닝 표시 (예: 드라이클리닝 가능, 석유계)",
+  "etc": "그 밖의 주의 문구"
+}`
 
 export default function AddScreen({ onAdd, onBack }) {
   const [image, setImage] = useState(null)     // 화면 표시용 (asset.uri)
   const [base64, setBase64] = useState(null)   // AI 전송용 (data URI)
   const [thumb, setThumb] = useState(null)     // db.json 저장용 작은 사진
+  const [labelImage, setLabelImage] = useState(null)   // 라벨 사진 표시용 (저장 안 함)
+  const [labelBase64, setLabelBase64] = useState(null) // 라벨 사진 AI 전송용
+  const [labelData, setLabelData] = useState(null)     // 라벨에서 읽은 내용
   const [form, setForm] = useState(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -76,7 +95,34 @@ export default function AddScreen({ onAdd, onBack }) {
     handleResult(res)
   }
 
-  // AI 분석 — 결과는 콜백으로 받아서 setState
+  // 라벨 사진 고른 뒤 처리 (카메라 권한이 없으면 res가 null)
+  const handleLabel = (res) => {
+    if (res === null) {
+      setMessage('카메라 권한이 필요해요.')
+      return
+    }
+    if (res.canceled) return
+    const asset = res.assets[0]
+    setLabelImage(asset.uri)
+    setLabelBase64(`data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`)
+    setLabelData(null)
+  }
+
+  // 분석 결과 합치기 — 소재는 라벨 > 사진 추정, 세탁·보관은 buildCare(라벨 > 소재 데이터)
+  const finish = (data, label, notice) => {
+    setLoading(false)
+    setLabelData(label)
+    const material = label && label.material ? label.material : (data.material || '')
+    const care = buildCare(label, material)
+    setForm({ ...EMPTY_FORM, ...data, material, ...care })
+    if (care.careSource === '') {
+      setMessage(notice + '등록되지 않은 소재라 세탁·보관 방법을 못 채웠어요. 라벨을 보고 직접 입력해 주세요.')
+    } else {
+      setMessage(notice + `세탁·보관 출처: ${care.careSource}. 틀린 부분은 고쳐서 저장하세요.`)
+    }
+  }
+
+  // AI 분석 — 옷 사진 분석 → (라벨 사진이 있으면) 라벨 읽기 → 합치기
   const analyze = () => {
     if (!base64) {
       setMessage('먼저 사진을 골라 주세요.')
@@ -85,15 +131,36 @@ export default function AddScreen({ onAdd, onBack }) {
     setLoading(true)
     setMessage('')
     describeImage(base64, PROMPT, (text) => {
-      setLoading(false)
       const data = parseJson(text)
       if (data === null) {
+        setLoading(false)
         setMessage('분석 실패: ' + text)
         return
       }
-      setForm({ ...EMPTY_FORM, ...data })
-      setMessage('AI 분석 결과예요. 틀린 부분은 고쳐서 저장하세요.')
+      if (!labelBase64) {
+        finish(data, null, '라벨 사진이 없어서 소재 데이터로 채웠어요. ')
+        return
+      }
+      describeImage(labelBase64, LABEL_PROMPT, (labelText) => {
+        const label = parseJson(labelText)
+        if (label === null || label.isLabel === false || label.isLabel === 'false') {
+          finish(data, null, '라벨을 읽지 못해서 소재 데이터로 채웠어요. ')
+          return
+        }
+        finish(data, label, '')
+      })
     })
+  }
+
+  // 소재 칸을 직접 고친 뒤 세탁·보관 다시 채우기 (라벨에서 읽은 항목은 그대로 우선)
+  const refillCare = () => {
+    const care = buildCare(labelData, form.material)
+    if (care.careSource === '') {
+      setMessage(`"${form.material}"은(는) 등록되지 않은 소재예요. 직접 입력해 주세요.`)
+      return
+    }
+    setForm({ ...form, ...care })
+    setMessage(`세탁·보관 방법을 다시 채웠어요. 출처: ${care.careSource}`)
   }
 
   // 입력 칸 하나 바꾸기 — 객체 복사 후 해당 키만 변경
@@ -131,17 +198,36 @@ export default function AddScreen({ onAdd, onBack }) {
         <TouchableOpacity style={styles.smallButton} onPress={pickImage}>
           <Text style={styles.smallButtonText}>갤러리</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.smallButton} onPress={takePhoto}>
+        <TouchableOpacity style={[styles.smallButton, styles.lastButton]} onPress={takePhoto}>
           <Text style={styles.smallButtonText}>카메라</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* 케어 라벨 사진 (선택) — 있으면 세탁 방법은 라벨 내용이 1순위 */}
+      <Text style={styles.label}>케어 라벨 사진 (선택 · 있으면 라벨 내용을 먼저 사용해요)</Text>
+      <View style={styles.row}>
+        {labelImage && <Image source={{ uri: labelImage }} style={styles.labelThumb} />}
         <TouchableOpacity
-          style={[styles.smallButton, styles.aiButton]}
-          onPress={analyze}
-          disabled={loading}
+          style={styles.smallButton}
+          onPress={async () => handleLabel(await pickFromGallery())}
         >
-          <Text style={[styles.smallButtonText, styles.white]}>AI 분석</Text>
+          <Text style={styles.smallButtonText}>라벨 갤러리</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.smallButton, styles.lastButton]}
+          onPress={async () => handleLabel(await takeFromCamera())}
+        >
+          <Text style={styles.smallButtonText}>라벨 카메라</Text>
         </TouchableOpacity>
       </View>
+
+      <TouchableOpacity
+        style={[styles.smallButton, styles.aiButton]}
+        onPress={analyze}
+        disabled={loading}
+      >
+        <Text style={[styles.smallButtonText, styles.white]}>AI 분석</Text>
+      </TouchableOpacity>
 
       {loading && <ActivityIndicator size="large" color={COLORS.main} style={styles.loading} />}
       {message !== '' && <Text style={styles.message}>{message}</Text>}
@@ -159,6 +245,13 @@ export default function AddScreen({ onAdd, onBack }) {
           />
         </View>
       ))}
+
+      {form.careSource !== '' && (
+        <Text style={styles.sourceText}>세탁·보관 출처: {form.careSource}</Text>
+      )}
+      <TouchableOpacity style={styles.refillButton} onPress={refillCare}>
+        <Text style={styles.smallButtonText}>소재 기준으로 세탁·보관 다시 채우기</Text>
+      </TouchableOpacity>
 
       <TouchableOpacity style={styles.saveButton} onPress={save}>
         <Text style={[styles.smallButtonText, styles.white]}>옷장에 저장</Text>
@@ -214,9 +307,34 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   aiButton: {
+    flex: 0,
     backgroundColor: COLORS.main,
     borderColor: COLORS.main,
     marginRight: 0,
+    marginBottom: 12,
+  },
+  lastButton: {
+    marginRight: 0,
+  },
+  labelThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+  sourceText: {
+    fontSize: 13,
+    color: COLORS.sub,
+    marginBottom: 8,
+  },
+  refillButton: {
+    borderWidth: 1,
+    borderColor: COLORS.main,
+    backgroundColor: COLORS.card,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginBottom: 8,
   },
   smallButtonText: {
     fontSize: 15,

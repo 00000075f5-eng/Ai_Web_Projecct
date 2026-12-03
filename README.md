@@ -30,6 +30,8 @@ db.json                 json-server 데이터 (clothes)
 api/closetApi.js        json-server 요청 (axios)
 api/llmapi_openai.js    Gemini 요청 (chat, describeImage) — 13주차 수업 모듈 방식, OpenAI 호환 주소 사용
 api/imageUtil.js        사진 고르기·찍기, 저장용 작은 사진 만들기
+api/careAdvisor.js      세탁·보관 방법 정하기 (1순위 라벨, 2순위 소재 데이터)
+data/fabricCare.json    소재 17종의 세탁·건조·다림질·보관·주의사항 데이터
 screens/HomeScreen.js   옷장 목록, 이름 검색, 종류별 필터
 screens/AddScreen.js    사진 → AI 분석 → 저장
 screens/DetailScreen.js 세탁·보관 정보, 정보·사진 수정, 세탁 토글, 삭제
@@ -43,7 +45,9 @@ theme.js                색상
 ## 데이터 흐름
 
 ```
-사진 선택 → describeImage(AI) → 종류·색·세탁·보관 JSON
+사진 선택 → describeImage(AI) → 종류·색·소재 JSON
+  + 라벨 사진(선택) → describeImage(AI) → 라벨에 적힌 소재·세탁 표시만 JSON
+  → buildCare: 라벨에 있는 항목은 라벨, 없는 항목은 data/fabricCare.json
   → onAdd → axios.post → db.json
   → Detail: 정보 수정·세탁 필요 토글 (axios.patch) / 삭제 (axios.delete)
   → Laundry: needWash인 옷 = 빨래 바구니, 세탁 완료 / 바구니에 넣기 (axios.patch)
@@ -67,6 +71,8 @@ theme.js                색상
 수업에 없는 부분: json-server 실행, AI 답변을 JSON으로 받아 파싱하는 `parseJson`.
 
 ## 알아둘 점
+
+- 세탁·보관 방법은 AI가 지어내지 않아요. 우선순위: 1) 케어 라벨 2) 소재 데이터(혼방이면 가장 섬세한 소재 기준). 저장된 옷의 `careSource`에 출처가 남아요.
 
 - `EXPO_PUBLIC_` 키는 앱 안에 그대로 들어가요. 수업 데모용이고, 실제 서비스라면 서버를 거쳐 호출해야 해요.
 - json-server는 한 번에 약 100KB까지만 받아요. 그래서 사진은 `expo-image-manipulator`로 가로 300px로 줄인 뒤 db.json의 `imageUri`에 저장해요 (AI에는 원본 품질로 보냄).
