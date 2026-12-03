@@ -1,18 +1,51 @@
 // 살 옷 추천 — 두 가지 방식
 // 1) 옷 하나 고르기 : 고른 옷에 어울리는 색상·아이템 + 내 옷장에서 같이 입을 옷
-// 2) 옷장 전체 분석 : 옷장 전체를 보고 부족한 옷 3개 추천
+// 2) 옷장 전체 분석 : 계절·스타일·TPO 기준(buyRules)으로 살 옷 3개를 고르고,
+//                    AI는 고른 옷의 추천 이유와 함께 입을 내 옷만 설명
 import { useState } from 'react'
 import {
-  StyleSheet, View, Text, TextInput, ScrollView,
+  StyleSheet, View, Text, ScrollView,
   TouchableOpacity, ActivityIndicator,
 } from 'react-native'
 import ClothCard from '../components/ClothCard'
 import { chat, parseJson } from '../api/llmapi_openai'
+import { seasonRules, styleRules, tpoRules, recommendBuy, buyText } from '../api/buyRules'
 import { COLORS } from '../theme'
 
 // 옷 정보를 AI에 보낼 한 줄 글로 바꾸기
 const toLine = (c) =>
   `id:${c.id} / ${c.name} / ${c.category} / ${c.color} / ${c.material || ''} / ${c.season}`
+
+// 오늘 날짜로 지금 계절 정하기 (처음 선택값)
+const nowSeason = () => {
+  const month = new Date().getMonth() + 1
+  if (month >= 3 && month <= 5) return '봄'
+  if (month >= 6 && month <= 8) return '여름'
+  if (month >= 9 && month <= 11) return '가을'
+  return '겨울'
+}
+
+// 기준 버튼 한 줄 — 예: 계절 [봄][여름][가을][겨울]
+function Choice({ label, options, value, onChange }) {
+  return (
+    <View style={styles.choiceBlock}>
+      <Text style={styles.choiceLabel}>{label}</Text>
+      <View style={styles.colorRow}>
+        {options.map(option => (
+          <TouchableOpacity
+            key={option}
+            style={[styles.colorChip, value === option && styles.chipActive]}
+            onPress={() => onChange(option)}
+          >
+            <Text style={[styles.colorText, value === option && styles.chipTextActive]}>
+              {option}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  )
+}
 
 export default function ShoppingScreen({ clothes }) {
   const [mode, setMode] = useState('one')        // 'one' 옷 하나 | 'all' 옷장 전체
@@ -23,8 +56,10 @@ export default function ShoppingScreen({ clothes }) {
   const [selectedId, setSelectedId] = useState(null)
   const [advice, setAdvice] = useState(null)     // { comment, colors, items, matchIds }
 
-  // 옷장 전체 분석 결과
-  const [style, setStyle] = useState('')         // 원하는 스타일 (선택)
+  // 옷장 전체 분석 — 우리가 정한 기준 (buyRules.js)
+  const [season, setSeason] = useState(nowSeason())
+  const [style, setStyle] = useState('캐주얼')
+  const [tpo, setTpo] = useState('학교')
   const [items, setItems] = useState([])         // 추천받은 살 옷 목록
   const [summary, setSummary] = useState('')     // 옷장 분석 한 줄
 
@@ -92,51 +127,60 @@ ${others || '(없음)'}
   }
 
   // ---------- 2) 옷장 전체 분석 ----------
+  // 1단계: 우리 기준(buyRules)으로 살 옷 3개 고르기 → AI 없이 점수로 결정
+  // 2단계: 고른 3개만 AI에 보내서 추천 이유 + 함께 입을 내 옷 id 받기
   const recommend = () => {
-    if (clothes.length === 0) {
-      setMessage('옷장에 옷을 먼저 등록해 주세요.')
+    const picks = recommendBuy(season, style, tpo, clothes)
+    setMessage('')
+    setSummary('')
+    if (picks.length === 0) {
+      setItems([])
+      setMessage('기준에 맞는 옷이 없어요. 다른 기준을 골라 보세요.')
       return
     }
+    // AI 답을 기다리는 동안에도 기준 점수 결과는 먼저 보여 줌
+    setItems(picks.map(p => ({ ...p, reason: '', matchIds: [] })))
+
     const list = clothes.map(toLine).join('\n')
+    const pickList = picks.map(p => `id:${p.id} / ${buyText(p)}`).join('\n')
 
     const prompt = `너는 옷장 정리 도우미야. 아래는 내 옷장에 있는 옷 목록이야.
-${list}
+${list || '(없음)'}
 
-원하는 스타일: ${style || '특별히 없음'}
+고른 기준: 계절 ${season}(${seasonRules[season].tip}), 스타일 ${style}(${styleRules[style].desc}), 상황 ${tpo}(${tpoRules[tpo].desc})
 
-이 옷장을 보고 부족한 종류, 색상, 계절을 생각해서 새로 사면 좋을 옷 3개를 추천해.
-이미 비슷한 옷이 있으면 추천하지 마.
-각 옷마다 내 옷장에서 함께 입기 좋은 옷의 id도 골라줘.
+아래는 우리 기준 점수로 이미 골라 둔 살 옷 ${picks.length}개야. 옷을 바꾸거나 새로 추가하지 마.
+${pickList}
+
+각 옷마다 왜 사면 좋은지 기준과 내 옷장을 근거로 설명하고,
+내 옷장 목록 안에서만 함께 입기 좋은 옷의 id를 골라줘. 없으면 빈 배열.
 아래 JSON 형식으로만 답해. 다른 말은 쓰지 마.
 {
-  "summary": "내 옷장의 특징 한 문장",
+  "summary": "고른 기준으로 본 내 옷장의 특징 한 문장",
   "items": [
-    {
-      "name": "추천 옷 이름 (예: 네이비 가디건)",
-      "category": "상의, 하의, 아우터, 원피스, 신발, 가방, 액세서리 중 하나",
-      "color": "색상",
-      "reason": "추천 이유 한두 문장",
-      "matchIds": ["함께 입기 좋은 내 옷 id"]
-    }
+    { "id": "위 살 옷의 id", "reason": "추천 이유 한두 문장", "matchIds": ["함께 입기 좋은 내 옷 id"] }
   ]
 }`
 
     setLoading(true)
-    setMessage('')
-    setItems([])
-    setSummary('')
     chat(prompt, (text) => {
       setLoading(false)
       const data = parseJson(text)
       if (data === null || !Array.isArray(data.items)) {
-        setMessage('추천 실패: ' + text)
+        // AI가 실패해도 기준 점수 결과는 그대로 보여 줌
+        setMessage('AI 설명을 불러오지 못했어요. 기준 점수 결과만 보여 드려요.')
         return
       }
       setSummary(data.summary || '')
-      setItems(data.items.map(item => ({
-        ...item,
-        matchIds: (item.matchIds || []).map(String),
-      })))
+      // AI 답을 id로 찾아서 우리가 고른 옷에 붙이기 (AI가 다른 옷을 말해도 무시)
+      setItems(picks.map(p => {
+        const ai = data.items.find(a => a.id == p.id) || {}
+        return {
+          ...p,
+          reason: ai.reason || '',
+          matchIds: (ai.matchIds || []).map(String),
+        }
+      }))
     })
   }
 
@@ -248,17 +292,16 @@ ${list}
       {/* ---------- 2) 옷장 전체 분석 ---------- */}
       {mode === 'all' && (
         <>
-          <Text style={styles.guide}>옷장 전체를 보고 부족한 옷을 추천해요</Text>
-          <TextInput
-            style={styles.input}
-            value={style}
-            onChangeText={text => setStyle(text)}
-            onSubmitEditing={recommend}
-            placeholder="원하는 스타일 (예: 깔끔한 출근룩, 캐주얼)"
-            placeholderTextColor={COLORS.sub}
-          />
+          <Text style={styles.guide}>기준을 고르면 내 옷장에 없는 옷을 추천해요</Text>
+          <Choice label="계절" options={Object.keys(seasonRules)} value={season} onChange={setSeason} />
+          <Choice label="스타일" options={Object.keys(styleRules)} value={style} onChange={setStyle} />
+          <Choice label="상황 (TPO)" options={Object.keys(tpoRules)} value={tpo} onChange={setTpo} />
+          <Text style={styles.info}>
+            {season} {seasonRules[season].temp} · {seasonRules[season].tip}
+          </Text>
+
           <TouchableOpacity style={styles.mainButton} onPress={recommend} disabled={loading}>
-            <Text style={styles.white}>AI 살 옷 추천</Text>
+            <Text style={styles.white}>살 옷 추천</Text>
           </TouchableOpacity>
 
           {loading && <ActivityIndicator size="large" color={COLORS.main} style={styles.loading} />}
@@ -275,8 +318,15 @@ ${list}
             <View key={index} style={styles.box}>
               <Text style={styles.number}>추천 {index + 1}</Text>
               <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.info}>{item.category} · {item.color}</Text>
-              <Text style={styles.text}>{item.reason}</Text>
+              <Text style={styles.info}>{item.category} · {item.color} · 기준 점수 {item.score}점</Text>
+              <View style={[styles.colorRow, styles.reasonRow]}>
+                {item.reasons.map((r, i) => (
+                  <View key={i} style={styles.colorChip}>
+                    <Text style={styles.reasonChip}>{r}</Text>
+                  </View>
+                ))}
+              </View>
+              {item.reason !== '' && <Text style={styles.text}>{item.reason}</Text>}
 
               {findClothes(item.matchIds).length > 0 && (
                 <>
@@ -350,6 +400,29 @@ const styles = StyleSheet.create({
   colorText: {
     fontSize: 14,
     color: COLORS.text,
+  },
+  chipActive: {
+    backgroundColor: COLORS.text,
+    borderColor: COLORS.text,
+  },
+  chipTextActive: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  choiceBlock: {
+    marginBottom: 6,
+  },
+  choiceLabel: {
+    fontSize: 13,
+    color: COLORS.sub,
+    marginBottom: 6,
+  },
+  reasonRow: {
+    marginTop: 8,
+  },
+  reasonChip: {
+    fontSize: 12,
+    color: COLORS.sub,
   },
   adviceItem: {
     marginBottom: 10,
