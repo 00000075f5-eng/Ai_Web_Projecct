@@ -154,6 +154,10 @@ export default function AddScreen({ onAdd, onBack }) {
 
   // 소재 칸을 직접 고친 뒤 세탁·보관 다시 채우기 (라벨에서 읽은 항목은 그대로 우선)
   const refillCare = () => {
+    if (form.material.trim() === '') {
+      setMessage('소재 칸을 먼저 입력해 주세요. (예: 면 60%, 폴리에스터 40%)')
+      return
+    }
     const care = buildCare(labelData, form.material)
     if (care.careSource === '') {
       setMessage(`"${form.material}"은(는) 등록되지 않은 소재예요. 직접 입력해 주세요.`)
@@ -222,7 +226,7 @@ export default function AddScreen({ onAdd, onBack }) {
       </View>
 
       <TouchableOpacity
-        style={[styles.smallButton, styles.aiButton]}
+        style={styles.aiButton}
         onPress={analyze}
         disabled={loading}
       >
@@ -307,10 +311,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   aiButton: {
-    flex: 0,
     backgroundColor: COLORS.main,
-    borderColor: COLORS.main,
-    marginRight: 0,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
     marginBottom: 12,
   },
   lastButton: {
