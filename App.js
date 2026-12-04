@@ -49,8 +49,8 @@ export default function App() {
   const onUpdate = async (id, changes) => {
     try {
       const saved = await updateCloth(id, changes)
-      // prev 사용: '전체 세탁 완료'처럼 여러 번 연속 수정해도 앞의 수정이 사라지지 않게 함
-      setClothes(prev => prev.map(c => {
+      // 10주차 onUpdate와 같은 방식: id가 같은 옷만 서버가 돌려준 옷으로 바꿈
+      setClothes(clothes.map(c => {
         if (c.id == id) return saved
         return c
       }))
@@ -58,6 +58,22 @@ export default function App() {
     } catch (err) {
       setError('수정 실패: ' + err.message)
       return false
+    }
+  }
+
+  // 빨래 바구니 전체 세탁 완료 — 서버를 모두 수정한 뒤 state는 한 번에 바꿈
+  // (onUpdate를 여러 번 연속 호출하면 같은 clothes를 기준으로 덮어써서 마지막 옷만 반영되기 때문)
+  const onWashAll = async () => {
+    try {
+      for (const c of clothes) {
+        if (c.needWash) await updateCloth(c.id, { needWash: false })
+      }
+      setClothes(clothes.map(c => {
+        if (c.needWash) return { ...c, needWash: false }
+        return c
+      }))
+    } catch (err) {
+      setError('수정 실패: ' + err.message)
     }
   }
 
@@ -111,7 +127,7 @@ export default function App() {
             />
           )}
           {screen === 'laundry' && (
-            <LaundryScreen clothes={clothes} onUpdate={onUpdate} onOpen={openDetail} />
+            <LaundryScreen clothes={clothes} onUpdate={onUpdate} onWashAll={onWashAll} onOpen={openDetail} />
           )}
           {screen === 'shopping' && (
             <ShoppingScreen clothes={clothes} />

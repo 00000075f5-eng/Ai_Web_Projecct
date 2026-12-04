@@ -7,7 +7,6 @@ export default function ClothCard({ item, onPress, small = false, selected = fal
     <TouchableOpacity
       style={[styles.card, small && styles.small, selected && styles.selected]}
       onPress={onPress}
-      disabled={!onPress}
     >
       {item.imageUri ? (
         <Image source={{ uri: item.imageUri }} style={styles.image} resizeMode="cover" />

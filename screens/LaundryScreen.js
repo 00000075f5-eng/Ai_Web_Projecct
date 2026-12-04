@@ -30,16 +30,9 @@ const Row = ({ item, buttonText, buttonStyle, onPress, onOpen, showLaundry }) =>
   </View>
 )
 
-export default function LaundryScreen({ clothes, onUpdate, onOpen }) {
+export default function LaundryScreen({ clothes, onUpdate, onWashAll, onOpen }) {
   const basket = clothes.filter(c => c.needWash)     // 빨래 바구니
   const clean = clothes.filter(c => !c.needWash)     // 깨끗한 옷
-
-  // 바구니에 있는 옷 전부 세탁 완료
-  const finishAll = async () => {
-    for (const c of basket) {
-      await onUpdate(c.id, { needWash: false })
-    }
-  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -52,7 +45,7 @@ export default function LaundryScreen({ clothes, onUpdate, onOpen }) {
       <View style={styles.sectionHeader}>
         <Text style={styles.section}>빨래 바구니</Text>
         {basket.length > 0 && (
-          <TouchableOpacity onPress={finishAll}>
+          <TouchableOpacity onPress={onWashAll}>
             <Text style={styles.finishAll}>전체 세탁 완료</Text>
           </TouchableOpacity>
         )}

@@ -24,8 +24,9 @@ const addCloth = async (cloth) => {
 }
 
 // Update : 바뀐 항목만 보내기 (예: { needWash: true })
+// 11주차 axios({ method, url }) 형식 사용, method만 'patch'(일부 수정)로 지정
 const updateCloth = async (id, changes) => {
-  const response = await axios.patch(`${SERVER}/clothes/${id}`, changes)
+  const response = await axios({ method: 'patch', url: `${SERVER}/clothes/${id}`, data: changes })
   return response.data
 }
 
